@@ -1,0 +1,21 @@
+[project]
+name = "lcd-test"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "ny", email = "naoto.y.0910@gmail.com" }
+]
+requires-python = ">=3.13"
+dependencies = [
+    "build123d>=0.15.0",
+    "ocp-viewer>=1.4.0",
+    "ocp-vscode>=4.4.0",
+]
+
+[project.scripts]
+lcd-test = "lcd_test:main"
+
+[build-system]
+requires = ["uv_build>=0.14.0,<0.15.0"]
+build-backend = "uv_build"
