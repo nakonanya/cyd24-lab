@@ -214,6 +214,25 @@ wheels = [
 ]
 
 [[package]]
+name = "cyd24-lab"
+version = "0.1.0"
+source = { virtual = "." }
+dependencies = [
+    { name = "build123d" },
+    { name = "ocp-viewer" },
+    { name = "ocp-vscode" },
+    { name = "trimesh" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "build123d", specifier = ">=0.15.0" },
+    { name = "ocp-viewer", specifier = ">=1.4.0" },
+    { name = "ocp-vscode", specifier = ">=4.4.0" },
+    { name = "trimesh", specifier = ">=5.2.6" },
+]
+
+[[package]]
 name = "dataclasses-json"
 version = "0.6.7"
 source = { registry = "https://pypi.org/simple" }
@@ -401,25 +420,6 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/b2/3b/16f8642adbb40ed0ee706a59083cb34a7d99b4393ff34de87eea406eda43/jedi-0.20.2.tar.gz", hash = "sha256:51e9459f2384f89b4e5cf3da17f542bfaf83ff33291ff06ef675afdcbf2a8301", size = 3128878, upload-time = "2026-12-08T22:06:12.3Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/23/e3/9128c281649c71379718df4f3bf56ab9963a328a51ced875182047fb3e92/jedi-0.20.2-py2.py3-none-any.whl", hash = "sha256:cd9f187fc3e25f7ebe0f512b436369db1f9d8b7c242a0b23159a7c0fd012fb1b", size = 4886924, upload-time = "2026-12-08T22:06:08.505Z" },
-]
-
-[[package]]
-name = "lcd-test"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "build123d" },
-    { name = "ocp-viewer" },
-    { name = "ocp-vscode" },
-    { name = "trimesh" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "build123d", specifier = ">=0.15.0" },
-    { name = "ocp-viewer", specifier = ">=1.4.0" },
-    { name = "ocp-vscode", specifier = ">=4.4.0" },
-    { name = "trimesh", specifier = ">=5.2.6" },
 ]
 
 [[package]]

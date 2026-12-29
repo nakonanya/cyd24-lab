@@ -1,7 +1,7 @@
 [project]
-name = "lcd-test"
+name = "cyd24-lab"
 version = "0.1.0"
-description = "Add your description here"
+description = "CYD 2.4 (HW-950 / ESP32-024) spec notes and case CAD"
 readme = "README.md"
 authors = [
     { name = "ny", email = "naoto.y.0910@gmail.com" }
@@ -13,10 +13,3 @@ dependencies = [
     "ocp-vscode>=4.4.0",
     "trimesh>=5.2.6",
 ]
-
-[project.scripts]
-lcd-test = "lcd_test:main"
-
-[build-system]
-requires = ["uv_build>=0.14.0,<0.15.0"]
-build-backend = "uv_build"
