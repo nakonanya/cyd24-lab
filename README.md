@@ -90,13 +90,13 @@ LCD・タッチ（HSPI）とは別系統の **VSPI** に配線されているた
 
 本機は感圧式タッチモデルのため、静電容量タッチ版で起きる `IO21` の割り込み競合はなく、**I2C（`IO21` / `IO22`）を外部センサー用にそのまま自由に使えます**。
 
-| コネクタ | 位置 | シルク表記（ピン順） | 用途 |
+| コネクタ | 位置・挿し向き | シルク表記（ピン順） | 用途 |
 | :--- | :--- | :--- | :--- |
-| **`CN1`** | 裏面左下（下側） | **`3V3` / `IO21` / `IO22` / `GND`** | **外部 I2C センサー接続に最適**（3.3V電源付き、`Wire.begin(21, 22)`） |
-| **`P3`** | 裏面左下（上側） | **`IO21` / `IO22` / `IO35` / `GND`** | 拡張GPIO / アナログ入力（`IO35` は入力専用・電源ピンなし） |
-| **`P1`** | 裏面上部（USB-C横） | **`G` / `RX` / `TX` / `+5V`** | 外部 5V 給電 / UART0 シリアル直結（`CH340C` と共有） |
-| **バッテリー** | 裏面右上（`SW1` 上） | 2ピン JST | 3.7V LiPoバッテリー接続用（**※赤黒線の極性逆転に要注意**、`SW1` でON/OFF） |
-| **スピーカー** | 裏面右中（`SW1` 下） | 2ピン JST | 8Ω 小型スピーカー接続用（付属の赤黒2ピンケーブルはこことバッテリーで同規格） |
+| **`CN1`** | 裏面左下・**下側面向き** | **`3V3` / `IO21` / `IO22` / `GND`** | **外部 I2C センサー接続に最適**（3.3V電源付き、`Wire.begin(21, 22)`） |
+| **`P3`** | 裏面左下・**下側面向き** | **`IO21` / `IO22` / `IO35` / `GND`** | 拡張GPIO / アナログ入力（`IO35` は入力専用・電源ピンなし） |
+| **`P1`** | 裏面右・**右側面向き**（USB-C上） | **`G` / `RX` / `TX` / `+5V`** | 外部 5V 給電 / UART0 シリアル直結（`CH340C` と共有） |
+| **バッテリー** | 裏面上部右（`SW1` 右）・**裏面垂直向き** | 2ピン JST | 3.7V LiPoバッテリー接続用（**※赤黒線の極性逆転に要注意**、`SW1` でON/OFF） |
+| **スピーカー** | 裏面上部中（`SW1` 左）・**裏面垂直向き** | 2ピン JST | 8Ω 小型スピーカー接続用（付属の赤黒2ピンケーブルはこことバッテリーで同規格） |
 
 ---
 
@@ -132,17 +132,48 @@ LCD・タッチ（HSPI）とは別系統の **VSPI** に配線されているた
 
 ---
 
-## 4. 動作確認済み `platformio.ini` テンプレート
+## 4. ディレクトリ構成 ＆ マルチ実験 `platformio.ini`
+
+1つのワークスペース内で `src/<実験フォルダ>/` を増やし、VS Code 下部ステータスバーの PlatformIO 環境選択（`env:xxx`）で書き込む実験を切り替える構成になっています。
+
+```text
+├── README.md                  # 基板仕様・開発リファレンス
+├── case_size.md               # ケース採寸・クリアランス実績メモ
+├── cad/                       # 3Dプリントケース (flat / with_stylus)
+├── platformio.ini             # 共通設定([env]) ＋ 実験ターゲット([env:xxx])
+├── include/
+│   ├── cyd24_pins.h           # 共通ピン定義・実測タッチ補正値・初期化ヘルパー
+│   ├── secrets.h.example      # Wi-Fi認証情報の雛形
+│   └── secrets.h              # 実環境のSSID/パスワード (.gitignore 済み)
+└── src/
+    ├── 00_self_test/main.cpp  # ハードウェア診断・セルフテスト
+    └── 01_.../main.cpp        # 新しい実験はフォルダを増やして追加
+```
+
+### 新しい実験の追加手順
+1. `src/01_wifi_analyzer/main.cpp` のようにサブフォルダを作って `#include "cyd24_pins.h"` を読み込む（Wi-Fi接続が必要な場合は `include/secrets.h.example` を `include/secrets.h` にコピーして設定）。
+2. `platformio.ini` 末尾にターゲットを2行追記する：
+   ```ini
+   [env:wifi_analyzer]
+   build_src_filter = +<01_wifi_analyzer/>
+   ```
+3. VS Code 下部バーの環境名を `env:wifi_analyzer` に切り替えて Upload する。
+
+### ベース設定リファレンス (`platformio.ini`)
 
 ```ini
-[env:esp32dev]
+[platformio]
+default_envs = self_test
+
+[env]
 platform = espressif32@6.0.0
 board = esp32dev
 framework = arduino
 monitor_speed = 115200
 upload_speed = 921600
-; アプリ容量が足りない場合は以下を有効化（約3MBまで利用可能）
+; アプリ容量が足りない場合は対象 [env:xxx] に以下を追記（約3MBまで利用可能）
 ; board_build.partitions = huge_app.csv
+build_src_filter = -<*>
 
 lib_deps =
   bodmer/TFT_eSPI@^2.5.43
@@ -170,9 +201,11 @@ build_flags =
   -DSMOOTH_FONT=1
   -DSPI_FREQUENCY=40000000
   -DSPI_READ_FREQUENCY=20000000
-  ; --- 感圧式タッチ (XPT2046) を使う場合は以下2行を有効化 ---
-  ; -DTOUCH_CS=33
-  ; -DSPI_TOUCH_FREQUENCY=2500000
+  -DTOUCH_CS=33
+  -DSPI_TOUCH_FREQUENCY=2500000
+
+[env:self_test]
+build_src_filter = +<00_self_test/>
 ```
 
 ---
@@ -269,10 +302,29 @@ spr.drawString("Count: " + String(count), 0, 8, 4);
 spr.pushSprite(16, 130);   // 一括転送されるためチラつかない
 ```
 
-ビューア起動
-uv run python -m ocp_viewer
-起動したまま別ターミナルで
-uv run python hoge.py
+---
 
-stlはスライサで見たほうが早い。
+## 6. 3Dプリント専用ケース（`cad/`）
+
+実機のノギス採寸（`case_size.md`）とテストプリント合わせ込み済みの **ネジなし4辺スナップフィット式フラットケース** を `Build123d`（Python CAD）で管理しています。照度センサー・RGB LED・全コネクタ・`SW1`・`BOOT`/`RST`・microSD がすべて塞がらずに使えます。
+
+### ファイル構成
+- `cad/cyd24_case.py`：共通パラメトリック設計スクリプト（実行すると以下の2フォルダ両方を一括生成）
+- `cad/flat/`：**標準フラット版**（ペンホルダーなしのスリム仕様）
+  - `cyd24_print_plate.stl`（表裏セット）／ `cyd24_back_shell.stl` ／ `cyd24_front_bezel.stl` ／ STEP・確認図
+- `cad/with_stylus/`：**上部ペンホルダー付き版**（上側面の左右2点Cクリップで付属スタイラスを保持・ペンを外せば `SW1` 操作可）
+  - `cyd24_print_plate.stl`（表裏セット）／ `cyd24_back_shell.stl` ／ `cyd24_front_bezel.stl` ／ STEP・確認図
+  - ※**表ベゼル（`cyd24_front_bezel.stl`）は両バージョン完全共通**のため、裏ケースだけ差し替えて使い分け可能。
+
+### 推奨プリント設定・CAD確認メモ
+- **スライス設定目安**：積層ピッチ `0.20 mm` ／ 壁ループ `3周` ／ **サポート材：なし（OFF）** ／ PLA または PETG
+- **ローカルでのモデル確認**：
+  - STL の最終形状チェックはスライサーに読み込んで見るのが一番早い。
+  - コード編集時に `ocp_viewer` でライブ確認する場合：
+    ```bash
+    # ターミナル1でビューア起動
+    uv run python -m ocp_viewer
+    # 起動したまま別ターミナルで実行
+    uv run python cad/cyd24_case.py
+    ```
 

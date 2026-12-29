@@ -411,6 +411,7 @@ dependencies = [
     { name = "build123d" },
     { name = "ocp-viewer" },
     { name = "ocp-vscode" },
+    { name = "trimesh" },
 ]
 
 [package.metadata]
@@ -418,6 +419,7 @@ requires-dist = [
     { name = "build123d", specifier = ">=0.15.0" },
     { name = "ocp-viewer", specifier = ">=1.4.0" },
     { name = "ocp-vscode", specifier = ">=4.4.0" },
+    { name = "trimesh", specifier = ">=5.2.6" },
 ]
 
 [[package]]
@@ -1090,6 +1092,18 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/6f/52/18f909fcc652b2a4de75a274aa3de0d567a5d592b13d57e65b76c550bdf1/trianglesolver-1.2.tar.gz", hash = "sha256:4af18aade579d5c0d64389b3e65aeaf06cff26319762ccd859e3268559a76aea", size = 4718, upload-time = "2020-04-10T18:52:31.193Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/ff/8e/43d45cf3e18e3f455e4b5ab333a7c27b8e38c4e535f7346b7148ce08eb65/trianglesolver-1.2-py3-none-any.whl", hash = "sha256:aa0903c3708b4e2b496f06d490cae72c6ff6274b00d1edce420fcfa3b2b76682", size = 5377, upload-time = "2020-04-10T18:52:29.811Z" },
+]
+
+[[package]]
+name = "trimesh"
+version = "5.2.6"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "numpy" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ad/07/38f0827176982a88495595dc043f13a63dc8d235aa01e55117da08270a88/trimesh-5.2.6.tar.gz", hash = "sha256:f2ddfe848cc820a70f33a97223cc927b680a71c12037322dd8b8093f8b699e3f", size = 915074, upload-time = "2026-12-21T21:54:27.834Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/4f/08/d04a8366644150f260ff231ee56d944cfdb14fd142590f122e857d5e915d/trimesh-5.2.6-py3-none-any.whl", hash = "sha256:157a7a72b69928e3664e308635e9ab70cd494fa49d6dbaab8882b6d1e65a7ae4", size = 761788, upload-time = "2026-12-21T21:54:25.934Z" },
 ]
 
 [[package]]

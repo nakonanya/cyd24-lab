@@ -1,22 +1,20 @@
 #include <Arduino.h>
 #include <TFT_eSPI.h>
 #include <WiFi.h>
-
-// ピン定義 (HW-950 / ESP32-024)
-constexpr int PIN_LED_R = 4;    // Active-Low
-constexpr int PIN_LED_G = 16;   // Active-Low
-constexpr int PIN_LED_B = 17;   // Active-Low
-constexpr int PIN_LDR   = 34;   // 照度センサー (ADC1_CH6)
-constexpr int PIN_BL    = 27;   // バックライト (HIGHで点灯)
-constexpr int PIN_T_IRQ = 36;   // タッチ割り込み (押下時LOW)
-constexpr int PIN_BOOT  = 0;    // BOOTボタン (押下時LOW)
+#include "cyd24_pins.h"
 
 constexpr int BL_PWM_CH = 0;
 
 TFT_eSPI tft = TFT_eSPI();
 
-uint16_t calData[5] = {300, 3400, 300, 3400, 0};
-bool calValid = false;
+uint16_t calData[5] = {
+  CYD24_TOUCH_CAL_ROT1[0],
+  CYD24_TOUCH_CAL_ROT1[1],
+  CYD24_TOUCH_CAL_ROT1[2],
+  CYD24_TOUCH_CAL_ROT1[3],
+  CYD24_TOUCH_CAL_ROT1[4]
+};
+bool calValid = true;
 
 int wifiApCount = -1;
 int wifiBestRssi = -100;
@@ -65,22 +63,22 @@ void drawCornerArrow(int corner, uint16_t color) {
   const int w = tft.width();
   const int h = tft.height();
   switch (corner) {
-    case 0: // 左上
+    case 0:
       tft.drawLine(0, 0, 0, sz, color);
       tft.drawLine(0, 0, sz, 0, color);
       tft.drawLine(0, 0, sz, sz, color);
       break;
-    case 1: // 左下
+    case 1:
       tft.drawLine(0, h - sz - 1, 0, h - 1, color);
       tft.drawLine(0, h - 1, sz, h - 1, color);
       tft.drawLine(sz, h - sz - 1, 0, h - 1, color);
       break;
-    case 2: // 右上
+    case 2:
       tft.drawLine(w - sz - 1, 0, w - 1, 0, color);
       tft.drawLine(w - 1, 0, w - 1, sz, color);
       tft.drawLine(w - sz - 1, sz, w - 1, 0, color);
       break;
-    case 3: // 右下
+    case 3:
       tft.drawLine(w - sz - 1, h - 1, w - 1, h - 1, color);
       tft.drawLine(w - 1, h - sz - 1, w - 1, h - 1, color);
       tft.drawLine(w - sz - 1, h - sz - 1, w - 1, h - 1, color);
@@ -88,7 +86,6 @@ void drawCornerArrow(int corner, uint16_t color) {
   }
 }
 
-// TFT_eSPI::calibrateTouch 互換の4隅キャリブレーション（BOOTボタンでスキップ可能・離し待ち付き）
 bool runTouchCalibration(uint16_t* outCal) {
   tft.fillScreen(TFT_BLACK);
   tft.setTextDatum(MC_DATUM);
@@ -108,7 +105,6 @@ bool runTouchCalibration(uint16_t* outCal) {
 
   int32_t values[8] = {0};
 
-  // 開始前にタッチが離れていることを確認
   while (tft.getTouchRawZ() > 100) {
     if (digitalRead(PIN_BOOT) == LOW) {
       tft.setTextDatum(TL_DATUM);
@@ -156,7 +152,6 @@ bool runTouchCalibration(uint16_t* outCal) {
     tft.setTextColor(TFT_GREEN, TFT_BLACK);
     tft.drawString("       OK! Release stylus       ", 160, 138, 2);
 
-    // ペンを離すまで待つ（連続誤判定防止）
     unsigned long releaseStart = millis();
     while (millis() - releaseStart < 200) {
       if (tft.getTouchRawZ() > 100) {
@@ -221,23 +216,19 @@ void drawButtons() {
 
   tft.setTextDatum(MC_DATUM);
 
-  // [0..79] LED切替
   tft.fillRoundRect(2, 206, 76, 32, 4, ledColors[ledState]);
   tft.drawRoundRect(2, 206, 76, 32, 4, TFT_WHITE);
   tft.setTextColor(TFT_WHITE);
   tft.drawString(ledLabels[ledState], 40, 222, 2);
 
-  // [80..159] バックライト輝度
   tft.fillRoundRect(82, 206, 76, 32, 4, TFT_NAVY);
   tft.drawRoundRect(82, 206, 76, 32, 4, TFT_WHITE);
   tft.drawString(String("BL:") + blLabels[blIdx], 120, 222, 2);
 
-  // [160..239] 描画クリア
   tft.fillRoundRect(162, 206, 76, 32, 4, TFT_DARKCYAN);
   tft.drawRoundRect(162, 206, 76, 32, 4, TFT_WHITE);
   tft.drawString("CLEAR", 200, 222, 2);
 
-  // [240..319] 再キャリブレーション
   tft.fillRoundRect(242, 206, 76, 32, 4, TFT_MAROON);
   tft.drawRoundRect(242, 206, 76, 32, 4, TFT_WHITE);
   tft.drawString("RE-CAL", 280, 222, 2);
@@ -248,7 +239,6 @@ void drawButtons() {
 void drawMainScreen() {
   tft.fillScreen(TFT_BLACK);
 
-  // ヘッダー情報欄 (y = 0..88)
   tft.setTextColor(TFT_GREEN, TFT_BLACK);
   char calBuf[64];
   if (calValid) {
@@ -268,7 +258,6 @@ void drawMainScreen() {
   }
   tft.drawString(wifiBuf, 6, 24, 2);
 
-  // お絵かきテスト枠 (y = 90..202)
   tft.drawRect(0, 90, 320, 112, TFT_DARKGREY);
   tft.setTextColor(TFT_DARKGREY, TFT_BLACK);
   tft.drawString("Draw here with stylus", 86, 138, 2);
@@ -278,32 +267,17 @@ void drawMainScreen() {
 
 void setup() {
   Serial.begin(115200);
-
-  // RGB LED 消灯初期化 (Active-Low)
-  pinMode(PIN_LED_R, OUTPUT); digitalWrite(PIN_LED_R, HIGH);
-  pinMode(PIN_LED_G, OUTPUT); digitalWrite(PIN_LED_G, HIGH);
-  pinMode(PIN_LED_B, OUTPUT); digitalWrite(PIN_LED_B, HIGH);
-
-  // 入力ピン初期化
-  pinMode(PIN_LDR, INPUT);
-  analogSetPinAttenuation(PIN_LDR, ADC_0db); // 低電圧域(薄暗い時)の感度を約3倍に引き上げ
-  pinMode(PIN_T_IRQ, INPUT);
-  pinMode(PIN_BOOT, INPUT_PULLUP);
-
-  // スピーカー待機ノイズ防止
-  pinMode(26, OUTPUT);
-  digitalWrite(26, LOW);
+  cyd24InitBasePins();
 
   tft.init();
   tft.setRotation(1);
+  tft.setTouch(calData);
   tft.fillScreen(TFT_BLACK);
 
-  // バックライトPWM初期化 (GPIO 27)
   ledcSetup(BL_PWM_CH, 5000, 8);
   ledcAttachPin(PIN_BL, BL_PWM_CH);
   ledcWrite(BL_PWM_CH, blLevels[blIdx]);
 
-  // 起動時にRGB LEDを R -> G -> B -> OFF と一瞬テスト点灯
   tft.setTextColor(TFT_CYAN, TFT_BLACK);
   tft.drawString("Self-Test: RGB LED & Wi-Fi Scan...", 16, 20, 2);
   for (int s = 1; s <= 3; s++) {
@@ -312,7 +286,6 @@ void setup() {
   }
   setRgbLed(0);
 
-  // Wi-Fi 2.4GHz 電波スキャン（接続不要で無線回路とアンテナを確認）
   WiFi.mode(WIFI_STA);
   WiFi.disconnect(true);
   delay(100);
@@ -327,10 +300,6 @@ void setup() {
   WiFi.scanDelete();
   WiFi.mode(WIFI_OFF);
 
-  // 4隅タッチキャリブレーション実行
-  calValid = runTouchCalibration(calData);
-
-  // メイン診断画面描画
   ldrMin = 4095;
   ldrMax = 0;
   drawMainScreen();
@@ -339,7 +308,6 @@ void setup() {
 void loop() {
   unsigned long now = millis();
 
-  // 照度センサー更新 (200ms周期)
   if (now - lastSensorUpdate >= 200) {
     lastSensorUpdate = now;
     int ldr = analogRead(PIN_LDR);
@@ -352,7 +320,6 @@ void loop() {
     tft.drawString(ldrBuf, 6, 44, 2);
   }
 
-  // タッチ読み取り
   uint16_t tx = 0, ty = 0;
   uint16_t rawZ = tft.getTouchRawZ();
   if (tft.getTouch(&tx, &ty)) {
@@ -361,12 +328,10 @@ void loop() {
     tft.setTextColor(TFT_CYAN, TFT_BLACK);
     tft.drawString(tBuf, 6, 64, 2);
 
-    // お絵かき領域内なら点を描画
     if (ty >= 92 && ty <= 200 && tx >= 2 && tx <= 317) {
       tft.fillCircle(tx, ty, 2, TFT_CYAN);
     }
 
-    // 下部ボタン領域 (y >= 206)
     if (ty >= 206 && (now - lastBtnTouch > 300)) {
       lastBtnTouch = now;
       if (tx < 80) {
@@ -386,7 +351,6 @@ void loop() {
     }
   }
 
-  // 5秒おきにシリアルへ計測サマリーを出力
   if (now - lastSerialReport >= 5000) {
     lastSerialReport = now;
     Serial.printf("[Report] calData={%u, %u, %u, %u, %u} valid=%d | LDR=%d (min=%d, max=%d) | WiFi=%d APs (%d dBm)\n",
